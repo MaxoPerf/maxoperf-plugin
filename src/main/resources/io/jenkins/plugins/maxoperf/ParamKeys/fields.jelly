@@ -1,0 +1,94 @@
+<?jelly escape-by-default='true'?>
+<!-- Parameters shared by the Pipeline steps (snippet generator) and the Freestyle build step.
+     The includer sets "expands": the note shown on the fields where Freestyle expands variables. -->
+<j:jelly xmlns:j="jelly:core" xmlns:f="/lib/form" xmlns:c="/lib/credentials">
+  <f:entry title="API key (Secret text)" field="credentialsId" description="Empty: the global credential.">
+    <c:select/>
+  </f:entry>
+  <f:entry title="Account id" field="accountId" description="Empty: the global account id. ${expands}">
+    <f:textbox/>
+  </f:entry>
+  <f:entry title="Resource file paths or globs" field="paths" description="One per line. Empty: everything under .maxoperf/. ${expands}">
+    <f:textarea/>
+  </f:entry>
+  <f:entry title="Test ids" field="testIds" description="run: existing tests, newline or comma separated. ${expands}">
+    <f:textbox/>
+  </f:entry>
+  <f:entry title="Tags" field="tags" description="run: every test carrying any of these tags. ${expands}">
+    <f:textbox/>
+  </f:entry>
+  <f:entry title="Config overrides" field="configOverrides" description="run: one KEY=VALUE per line. ${expands}">
+    <f:textarea/>
+  </f:entry>
+  <f:entry field="wait">
+    <f:checkbox title="run: wait for the runs to finish" default="true"/>
+  </f:entry>
+  <f:entry field="cancelOnAbort">
+    <f:checkbox title="run: cancel the started runs when the build is aborted" default="true"/>
+  </f:entry>
+  <f:entry title="Fail on" field="failOn">
+    <f:select/>
+  </f:entry>
+  <f:entry title="When criteria are breached or a plan has changes" field="onFailure">
+    <f:select/>
+  </f:entry>
+  <f:entry title="Timeout in minutes" field="timeoutMinutes" description="run: per run. Empty: 60.">
+    <f:number/>
+  </f:entry>
+  <f:entry title="JUnit report file" field="junitFile" description="run: empty for maxoperf-reports/BUILD_NUMBER/junit-RANDOM.xml. ${expands}">
+    <f:textbox/>
+  </f:entry>
+  <f:entry field="prComment">
+    <f:checkbox title="run: post or update a pull request comment (GitHub)"/>
+  </f:entry>
+  <f:entry title="GitHub token (Secret text)" field="githubCredentialsId" description="Required for the pull request comment.">
+    <c:select/>
+  </f:entry>
+  <f:advanced>
+    <f:entry title="Project id" field="projectId" description="${expands}">
+      <f:textbox/>
+    </f:entry>
+    <f:entry title="Workspace name or id" field="workspaceId" description="${expands}">
+      <f:textbox/>
+    </f:entry>
+    <f:entry title="Variables" field="vars" description="One KEY=VALUE per line, substituted in resource files. ${expands}">
+      <f:textarea/>
+    </f:entry>
+    <f:entry title="Target" field="target" description="A destination from .maxoperf/targets.yml. ${expands}">
+      <f:textbox/>
+    </f:entry>
+    <f:entry title="Source id" field="source" description="Ledger source; empty: the repository. ${expands}">
+      <f:textbox/>
+    </f:entry>
+    <f:entry title="Prune (plan, apply)" field="prune" description="none, safe or all.">
+      <f:textbox/>
+    </f:entry>
+    <f:entry title="Apply lock timeout" field="lockTimeout" description="For example 10m.">
+      <f:textbox/>
+    </f:entry>
+    <f:entry field="noApply">
+      <f:checkbox title="run: do not apply the tests' dependencies first"/>
+    </f:entry>
+    <f:entry field="noAdopt">
+      <f:checkbox title="Never adopt existing console resources"/>
+    </f:entry>
+    <f:entry field="allowRestart">
+      <f:checkbox title="Allow changes that restart a running resource"/>
+    </f:entry>
+    <f:entry field="dryRun">
+      <f:checkbox title="apply: print the plan, write nothing"/>
+    </f:entry>
+    <f:entry field="exitCode">
+      <f:checkbox title="plan: fail when there are pending changes"/>
+    </f:entry>
+    <f:entry title="Kind (export)" field="kind" description="Resource kind or maxoperf:// URI.">
+      <f:textbox/>
+    </f:entry>
+    <f:entry title="Resource (export)" field="resource" description="Resource name or id.">
+      <f:textbox/>
+    </f:entry>
+    <f:entry title="API base" field="apiBase" description="Empty: the global one. A different one needs its own API key credential.">
+      <f:textbox/>
+    </f:entry>
+  </f:advanced>
+</j:jelly>

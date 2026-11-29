@@ -1,0 +1,4 @@
+<?jelly escape-by-default='true'?>
+<div>
+  Run and gate MaxoPerf load and browser tests from Jenkins Pipeline and Freestyle jobs.
+</div>

@@ -1,0 +1,5 @@
+target/
+work/
+
+# the repo root ignores dist/; the fake CLI used by tests lives in one
+!src/test/resources/fake-cli/dist/

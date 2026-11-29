@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "1.0",
+  "command": "run",
+  "exitCode": 0,
+  "passed": true,
+  "results": [
+    {
+      "file": ".maxoperf/tests/checkout.yml",
+      "name": "Checkout",
+      "testId": "tst-0123456789",
+      "runId": "run-0123456789",
+      "status": "passed",
+      "passed": true,
+      "error": null,
+      "criteria": [{ "label": "p95 > 800 ms", "status": "passed", "observedValue": 512, "threshold": 800 }],
+      "reportUrl": "https://app.maxoperf.com/runs/run-0123456789"
+    }
+  ],
+  "testId": "tst-0123456789",
+  "runId": "run-0123456789",
+  "status": "passed",
+  "reportUrl": "https://app.maxoperf.com/runs/run-0123456789",
+  "output": "{\"schemaVersion\":\"1.1\",\"command\":\"run\"}",
+  "message": "",
+  "cliSchemaVersion": "1.1"
+}

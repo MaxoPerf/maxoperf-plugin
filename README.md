@@ -1,0 +1,122 @@
+# MaxoPerf Load Test: Jenkins plugin
+
+Run [MaxoPerf](https://maxoperf.com) load and browser tests from Jenkins, gate the build on the verdict, and keep
+MaxoPerf resources as code. The plugin is a thin adapter around the
+[`@maxoperf/cli`](https://www.npmjs.com/package/@maxoperf/cli) `ci` command.
+
+## Requirements
+
+- Jenkins 2.555.3 or newer.
+- On every agent that runs a MaxoPerf step: Node.js 20 or newer with `npm` on the step's `PATH` (a `tools { nodejs }`
+  installation works), and access to your npm registry.
+- A MaxoPerf API key stored as a **Secret text** credential.
+
+## Install
+
+Upload `maxoperf.hpi` under **Manage Jenkins → Plugins → Advanced settings → Deploy plugin**.
+
+This plugin and the MaxoPerf shared library are alternatives that define the same step names: install one.
+
+## Configure
+
+**Manage Jenkins → System → MaxoPerf**, then **Test connection**. Or with Configuration as Code:
+
+```yaml
+unclassified:
+  maxoperf:
+    credentialsId: maxoperf-api-key
+    accountId: acn-0123456789
+    apiBase: https://app.maxoperf.com
+    cliPackage: '@maxoperf/cli@1'
+```
+
+| Setting | Meaning |
+| --- | --- |
+| `credentialsId` | Secret text credential with the API key |
+| `accountId` | MaxoPerf account id |
+| `projectId`, `workspaceId` | Defaults of lowest priority: a step value, a target or a resource file wins, and so does `MAXOPERF_PROJECT_ID` / `MAXOPERF_WORKSPACE_ID` set by the job |
+| `apiBase` | API origin, default `https://app.maxoperf.com` |
+| `cliPackage` | npm spec installed on the agent, default `@maxoperf/cli@1` |
+
+## Use
+
+```groovy
+node {
+  checkout scm
+  def r = maxoperfRun(paths: '.maxoperf/tests/checkout.yml', onFailure: 'unstable')
+  echo "${r.status} ${r.reportUrl}"
+  // optional, needs the JUnit plugin; only this build's reports, not those earlier builds left in the workspace
+  junit testResults: "maxoperf-reports/${env.BUILD_NUMBER}/*.xml", allowEmptyResults: true
+}
+```
+
+Freestyle jobs use the build step **MaxoPerf Load Test**. It has the same fields and a command list. There, `$VAR`
+and `${VAR}` are expanded in `paths`, `testIds`, `tags`, `configOverrides`, `vars`, `accountId`, `projectId`,
+`workspaceId`, `target`, `source` and `junitFile`, never in credential ids or `apiBase`. Pipeline values are passed
+as written; Groovy does the interpolation.
+
+For test results in a Freestyle job, add the post-build action **Publish JUnit test result report** (JUnit plugin)
+with **Test report XMLs** `maxoperf-reports/${BUILD_NUMBER}/*.xml` and **Allow empty results** ticked. The path
+keeps reports of earlier builds out.
+
+Steps: `maxoperfRun`, `maxoperfPush`, `maxoperfApply`, `maxoperfPlan`, `maxoperfExport`, `maxoperfValidate`.
+
+### Parameters
+
+Unset parameters are not sent, so the CLI default applies.
+
+| Parameter | Type | Meaning |
+| --- | --- | --- |
+| `credentialsId`, `accountId` | String | Override the global values |
+| `projectId`, `workspaceId` | String | Project and workspace |
+| `paths` | String | Resource files or globs, one per line |
+| `testIds`, `tags` | String | `run`: existing tests by id or tag |
+| `configOverrides`, `vars` | String | `KEY=VALUE` lines |
+| `wait` | Boolean | `run`: wait for the verdict (default `true`) |
+| `cancelOnAbort` | Boolean | `run`: cancel started runs when the build is aborted (default `true`) |
+| `failOn` | String | `criteria` (default) or `never` |
+| `onFailure` | String | `failure` (default) or `unstable` |
+| `timeoutMinutes` | Integer | `run`: minutes to wait per run (default 60) |
+| `junitFile` | String | `run`: report path, default `maxoperf-reports/<BUILD_NUMBER>/junit-<random>.xml` |
+| `prComment`, `githubCredentialsId` | Boolean, String | `run`: one GitHub pull request comment; the token is required |
+| `noApply`, `noAdopt`, `allowRestart`, `dryRun`, `exitCode` | Boolean | The CLI flags of the same names |
+| `target`, `source`, `lockTimeout`, `prune`, `kind`, `resource` | String | The CLI options of the same names |
+| `apiBase` | String | A value different from the global one needs `credentialsId` on the step |
+
+### Verdict
+
+| CLI exit | Build |
+| --- | --- |
+| 0 | success |
+| 1 (criteria not met), 4 (pending changes) | `FAILURE`, or `UNSTABLE` with `onFailure: 'unstable'` |
+| 2 (configuration), 3 (API or network), anything else | `FAILURE` |
+
+A step returns a map: `schemaVersion`, `command`, `exitCode`, `passed`, `results` (one entry per test), `testId`,
+`runId`, `status`, `reportUrl`, `output` (the `plan` and `export` documents), `message`, `cliSchemaVersion`.
+
+`run` results also appear on the build page under **MaxoPerf results**.
+
+## Security
+
+- The API key and the GitHub token reach the CLI only as environment variables. User values travel in a params file,
+  never in a shell command line.
+- `cliPackage` is code that runs on your agents with the API key, so only administrators can set it.
+- The global key is only sent to the global `apiBase`. A step that names another one must name its own credential.
+- As with any Jenkins credential, people who can edit a job can use the credentials that job can see. Scope the key to
+  a folder when jobs are not equally trusted.
+
+## Limitations
+
+- `junit` marks a build `UNSTABLE` when the report has failures, even with `failOn: 'never'`.
+- A step does not survive a controller restart: it fails, and the MaxoPerf run continues.
+- The CLI has no HTTP proxy support, so agents need direct access to the API.
+- Windows agents are supported by design but are not covered by automated tests.
+- Node.js and `npm` are looked up on the agent's file system. Steps inside a container step (Docker or Kubernetes
+  `container`) are not tested.
+- Aborting a build cancels the runs the step started. If an agent is lost or the process is killed while a run is
+  being started, check the MaxoPerf console.
+
+## Development
+
+`mvn verify` with JDK 21 and Node.js 20+ on the `PATH`. The tests use a fake CLI package in
+`src/test/resources/fake-cli`.

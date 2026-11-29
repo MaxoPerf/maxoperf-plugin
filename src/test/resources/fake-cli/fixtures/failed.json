@@ -1,0 +1,36 @@
+{
+  "schemaVersion": "1.0",
+  "command": "run",
+  "exitCode": 1,
+  "passed": false,
+  "results": [
+    {
+      "file": ".maxoperf/tests/search.yml",
+      "name": "<script>alert(1)</script> search",
+      "testId": "tst-9876543210",
+      "runId": "run-9876543210",
+      "status": "failed",
+      "passed": false,
+      "error": "gate <b>failed</b>",
+      "criteria": [{ "label": "p95 > 800 ms", "status": "breached", "observedValue": 912, "threshold": 800 }],
+      "reportUrl": "javascript:alert(2)"
+    },
+    {
+      "file": ".maxoperf/tests/broken.yml",
+      "name": null,
+      "runId": null,
+      "status": null,
+      "passed": false,
+      "error": "invalid resource file",
+      "criteria": [],
+      "reportUrl": null
+    }
+  ],
+  "testId": "tst-9876543210",
+  "runId": "run-9876543210",
+  "status": "failed",
+  "reportUrl": "javascript:alert(2)",
+  "output": "{\"schemaVersion\":\"1.1\",\"command\":\"run\"}",
+  "message": "MaxoPerf: criteria not met: search (failed)",
+  "cliSchemaVersion": "1.1"
+}

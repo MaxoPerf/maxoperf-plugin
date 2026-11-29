@@ -1,0 +1,67 @@
+package io.jenkins.plugins.maxoperf;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import hudson.model.Result;
+import org.htmlunit.html.HtmlPage;
+import org.jenkinsci.plugins.workflow.job.WorkflowJob;
+import org.jenkinsci.plugins.workflow.job.WorkflowRun;
+import org.junit.jupiter.api.Test;
+import org.jvnet.hudson.test.JenkinsRule;
+import org.jvnet.hudson.test.junit.jupiter.WithJenkins;
+
+@WithJenkins
+class BuildActionTest {
+    @Test
+    void rowsAccumulateAreEscapedAndSurviveReload(JenkinsRule j) throws Exception {
+        Fakes.configure();
+        WorkflowJob job = Fakes.pipeline(j, """
+                node {
+                  maxoperfRun()
+                  withEnv(['FAKE_EXIT=1']) { maxoperfRun(onFailure: 'unstable') }
+                  maxoperfPlan()
+                }
+                """);
+        WorkflowRun run = j.buildAndAssertStatus(Result.UNSTABLE, job);
+        assertPanel(j, run);
+
+        String name = job.getFullName();
+        j.jenkins.reload();
+        WorkflowRun reloaded = j.jenkins.getItemByFullName(name, WorkflowJob.class).getBuildByNumber(1);
+        assertEquals(3, reloaded.getAction(MaxoPerfBuildAction.class).getRows().size());
+        assertPanel(j, reloaded);
+    }
+
+    private static void assertPanel(JenkinsRule j, WorkflowRun run) throws Exception {
+        try (JenkinsRule.WebClient client = j.createWebClient()) {
+            HtmlPage page = client.getPage(run, "maxoperf/");
+            assertEquals(1, page.querySelectorAll("#maxoperf-results").size());
+            assertEquals(3, page.querySelectorAll("tr#maxoperf-test-row").size());
+            String text = page.getElementById("maxoperf-results").asNormalizedText();
+            assertTrue(text.contains("Checkout"), text);
+            assertTrue(text.contains("<script>alert(1)</script> search"), text);
+            assertTrue(text.contains("gate <b>failed</b>"), text);
+            assertTrue(text.contains("invalid resource file"), text);
+            assertTrue(text.contains("p95 > 800 ms") && text.contains("breached") && text.contains("912"), text);
+            String html = page.getWebResponse().getContentAsString();
+            assertFalse(html.contains("<script>alert(1)"), "unescaped name");
+            assertFalse(html.contains("href=\"javascript:alert"), "javascript: link");
+            assertTrue(html.contains("href=\"https://app.maxoperf.com/runs/run-0123456789\""));
+
+            HtmlPage build = client.getPage(run);
+            assertTrue(build.asNormalizedText().contains("MaxoPerf results"));
+        }
+    }
+
+    @Test
+    void aRunWithoutRowsStillExplainsItself(JenkinsRule j) throws Exception {
+        Fakes.configure();
+        WorkflowRun run = j.buildAndAssertSuccess(
+                Fakes.pipeline(j, "node { withEnv(['FAKE_FIXTURE=plan']) { maxoperfRun() } }"));
+        try (JenkinsRule.WebClient client = j.createWebClient()) {
+            assertTrue(client.getPage(run, "maxoperf/").asNormalizedText().contains("No test results"));
+        }
+    }
+}

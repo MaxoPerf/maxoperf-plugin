@@ -1,0 +1,71 @@
+<?jelly escape-by-default='true'?>
+<j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler" xmlns:l="/lib/layout">
+  <l:layout title="MaxoPerf results">
+    <st:include it="${it.run}" page="sidepanel.jelly" optional="true"/>
+    <l:main-panel>
+      <h1>MaxoPerf results</h1>
+      <j:choose>
+        <j:when test="${it.rows.isEmpty()}">
+          <p>No test results. See the console output of this build.</p>
+        </j:when>
+        <j:otherwise>
+          <table id="maxoperf-results" class="jenkins-table" style="overflow-wrap: anywhere">
+            <thead>
+              <tr>
+                <th>Test</th>
+                <th>Verdict</th>
+                <th>Criteria</th>
+                <th>Report</th>
+              </tr>
+            </thead>
+            <tbody>
+              <j:forEach var="row" items="${it.rows}">
+                <tr id="maxoperf-test-row" class="maxoperf-test-row">
+                  <td>${row.name}</td>
+                  <td>
+                    ${row.verdict}
+                    <j:if test="${!row.error.isEmpty()}">
+                      <div class="error">${row.error}</div>
+                    </j:if>
+                  </td>
+                  <td>
+                    <j:if test="${!row.criteria.isEmpty()}">
+                      <table class="jenkins-table jenkins-table--small">
+                        <thead>
+                          <tr>
+                            <th>Criterion</th>
+                            <th>Status</th>
+                            <th>Observed</th>
+                            <th>Threshold</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <j:forEach var="criterion" items="${row.criteria}">
+                            <tr>
+                              <td>${criterion.label}</td>
+                              <td>${criterion.status}</td>
+                              <td>${criterion.observed}</td>
+                              <td>${criterion.threshold}</td>
+                            </tr>
+                          </j:forEach>
+                        </tbody>
+                      </table>
+                    </j:if>
+                  </td>
+                  <td>
+                    <j:choose>
+                      <j:when test="${row.link != null}">
+                        <a href="${row.link}" rel="noopener noreferrer">Open report</a>
+                      </j:when>
+                      <j:otherwise>${row.reportUrl}</j:otherwise>
+                    </j:choose>
+                  </td>
+                </tr>
+              </j:forEach>
+            </tbody>
+          </table>
+        </j:otherwise>
+      </j:choose>
+    </l:main-panel>
+  </l:layout>
+</j:jelly>

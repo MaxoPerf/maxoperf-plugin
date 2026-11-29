@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "1.0",
+  "command": "plan",
+  "exitCode": 0,
+  "passed": true,
+  "results": [],
+  "testId": "",
+  "runId": "",
+  "status": "",
+  "reportUrl": "",
+  "output": "{\"schemaVersion\":\"1.1\",\"plan\":\"fake-plan-document\"}",
+  "message": "",
+  "cliSchemaVersion": "1.1"
+}

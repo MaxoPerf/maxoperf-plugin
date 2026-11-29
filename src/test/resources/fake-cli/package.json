@@ -1,0 +1,10 @@
+{
+  "name": "@maxoperf/cli",
+  "version": "0.0.0-fake",
+  "description": "Test double of `maxoperf ci`: records what it was given and answers with a fixture.",
+  "license": "MIT",
+  "private": true,
+  "bin": {
+    "maxoperf": "dist/maxoperf.js"
+  }
+}
