@@ -2,6 +2,7 @@ package io.jenkins.plugins.maxoperf;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import hudson.model.Result;
@@ -26,12 +27,36 @@ class BuildActionTest {
                 """);
         WorkflowRun run = j.buildAndAssertStatus(Result.UNSTABLE, job);
         assertPanel(j, run);
+        assertIcon(j, run);
 
         String name = job.getFullName();
         j.jenkins.reload();
         WorkflowRun reloaded = j.jenkins.getItemByFullName(name, WorkflowJob.class).getBuildByNumber(1);
         assertEquals(3, reloaded.getAction(MaxoPerfBuildAction.class).getRows().size());
         assertPanel(j, reloaded);
+    }
+
+    /** A symbol, not an image file (jenkins.io hosting check), drawn on the build page's side panel and summary. */
+    private static void assertIcon(JenkinsRule j, WorkflowRun run) throws Exception {
+        assertEquals(
+                "symbol-stats-chart-outline plugin-ionicons-api",
+                run.getAction(MaxoPerfBuildAction.class).getIconFileName());
+        try (JenkinsRule.WebClient client = j.createWebClient()) {
+            String html = client.getPage(run).getWebResponse().getContentAsString();
+            // The symbol resolved to inline SVG in both places, so its name never ends up in an image URL.
+            assertFalse(html.matches("(?s).*src=\"[^\"]*symbol-stats-chart.*"), html);
+            assertFalse(html.contains("graph.png"), html);
+            HtmlPage page = client.getPage(run);
+            assertFalse(
+                    page.getByXPath("//a[contains(@href,'maxoperf')]//*[local-name()='svg']").isEmpty(),
+                    "side panel icon");
+            assertFalse(
+                    page.getByXPath("//tr[@class='app-summary'][.//a[@href='maxoperf/']]//*[local-name()='svg']")
+                            .isEmpty(),
+                    "summary icon");
+        }
+        // A misspelled symbol renders a placeholder SVG, so also require the file itself.
+        assertNotNull(BuildActionTest.class.getResource("/images/symbols/stats-chart-outline.svg"));
     }
 
     private static void assertPanel(JenkinsRule j, WorkflowRun run) throws Exception {

@@ -6,14 +6,13 @@ MaxoPerf resources as code. The plugin is a thin adapter around the
 
 ## Requirements
 
-- Jenkins 2.555.3 or newer.
 - On every agent that runs a MaxoPerf step: Node.js 20 or newer with `npm` on the step's `PATH` (a `tools { nodejs }`
   installation works), and access to your npm registry.
 - A MaxoPerf API key stored as a **Secret text** credential.
 
 ## Install
 
-Upload `maxoperf.hpi` under **Manage Jenkins → Plugins → Advanced settings → Deploy plugin**.
+See [Jenkins load testing plugin](https://maxoperf.com/docs/integrations/jenkins/) for how to get and install it.
 
 This plugin and the MaxoPerf shared library are alternatives that define the same step names: install one.
 

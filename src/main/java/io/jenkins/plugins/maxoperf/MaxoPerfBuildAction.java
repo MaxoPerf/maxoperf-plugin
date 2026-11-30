@@ -54,7 +54,7 @@ public final class MaxoPerfBuildAction implements RunAction2 {
 
     @Override
     public String getIconFileName() {
-        return "graph.png";
+        return "symbol-stats-chart-outline plugin-ionicons-api";
     }
 
     @Override
