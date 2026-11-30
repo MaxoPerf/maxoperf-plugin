@@ -43,7 +43,8 @@ unclassified:
 ```groovy
 node {
   checkout scm
-  def r = maxoperfRun(paths: '.maxoperf/tests/checkout.yml', onFailure: 'unstable')
+  // projectId can be left out if the account has one project, or if the test file, a target or the settings name one
+  def r = maxoperfRun(projectId: 'prj-0123456789', paths: '.maxoperf/tests/checkout.yml', onFailure: 'unstable')
   echo "${r.status} ${r.reportUrl}"
   // optional, needs the JUnit plugin; only this build's reports, not those earlier builds left in the workspace
   junit testResults: "maxoperf-reports/${env.BUILD_NUMBER}/*.xml", allowEmptyResults: true
@@ -100,10 +101,12 @@ A step returns a map: `schemaVersion`, `command`, `exitCode`, `passed`, `results
 
 - The API key and the GitHub token reach the CLI only as environment variables. User values travel in a params file,
   never in a shell command line.
-- `cliPackage` is code that runs on your agents with the API key, so only administrators can set it.
-- The global key is only sent to the global `apiBase`. A step that names another one must name its own credential.
-- As with any Jenkins credential, people who can edit a job can use the credentials that job can see. Scope the key to
-  a folder when jobs are not equally trusted.
+- `cliPackage` is code that runs on your agents with the API key, so only administrators can set that setting.
+- A step that names an `apiBase` other than the global one must name its own credential, so the `apiBase` parameter
+  cannot redirect the global key. This does not protect the key from people who can edit jobs.
+- Anyone who can edit a job or its environment can run code with the credentials that job can use, for example through
+  `NODE_OPTIONS`, `PATH` or `npm_config_registry`, because `npm` and the CLI run with the step's environment. Where
+  job authors are not trusted, leave the global API key empty and use folder-scoped credentials.
 
 ## Limitations
 

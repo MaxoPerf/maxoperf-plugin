@@ -16,7 +16,8 @@
   <packaging>hpi</packaging>
   <name>MaxoPerf Load Test</name>
   <description>Run and gate MaxoPerf load and browser tests from Jenkins.</description>
-  <url>https://github.com/MaxoPerf/maxoperf-plugin</url>
+  <!-- The jenkinsci address the hosting check requires; the repository moves there when the request is accepted. -->
+  <url>https://github.com/jenkinsci/${project.artifactId}-plugin</url>
 
   <licenses>
     <license>
@@ -37,6 +38,11 @@
     <jenkins.baseline>2.555</jenkins.baseline>
     <jenkins.version>${jenkins.baseline}.3</jenkins.version>
     <spotless.check.skip>true</spotless.check.skip>
+    <hpi.strictBundledArtifacts>true</hpi.strictBundledArtifacts>
+    <ban-commons-lang-2.skip>false</ban-commons-lang-2.skip>
+    <ban-deprecated-stapler.skip>false</ban-deprecated-stapler.skip>
+    <ban-junit4-imports.skip>false</ban-junit4-imports.skip>
+    <banObsoleteDependencyOverrides.skip>false</banObsoleteDependencyOverrides.skip>
   </properties>
 
   <dependencyManagement>
