@@ -41,7 +41,7 @@ class CiEnvTest {
         assertTrue(env.getString("BUILD_URL").endsWith("/1/"), env.toString());
 
         FreeStyleProject project = j.createFreeStyleProject();
-        project.getBuildersList().add(new MaxoPerfBuilder("run"));
+        project.getBuildersList().add(new MaxoPerfBuilder("run", null));
         j.buildAndAssertSuccess(project);
         JSONObject freestyle =
                 Fakes.records(project.getLastBuild().getWorkspace()).get(0);

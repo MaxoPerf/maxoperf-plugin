@@ -63,17 +63,28 @@ class BuildActionTest {
         try (JenkinsRule.WebClient client = j.createWebClient()) {
             HtmlPage page = client.getPage(run, "maxoperf/");
             assertEquals(1, page.querySelectorAll("#maxoperf-results").size());
-            assertEquals(3, page.querySelectorAll("tr#maxoperf-test-row").size());
+            assertEquals(3, page.querySelectorAll("tr.maxoperf-test-row").size());
+            assertEquals(0, page.querySelectorAll("table table").size(), "a table in a table");
             String text = page.getElementById("maxoperf-results").asNormalizedText();
             assertTrue(text.contains("Checkout"), text);
             assertTrue(text.contains("<script>alert(1)</script> search"), text);
             assertTrue(text.contains("gate <b>failed</b>"), text);
             assertTrue(text.contains("invalid resource file"), text);
-            assertTrue(text.contains("p95 > 800 ms") && text.contains("breached") && text.contains("912"), text);
+            // the same test can run twice in one build: its criteria name the run they belong to
+            assertFalse(page.querySelectorAll(
+                            "#maxoperf-criteria a[href='https://app.maxoperf.com/runs/run-0123456789']")
+                    .isEmpty());
+            String criteria = page.getElementById("maxoperf-criteria").asNormalizedText();
+            assertTrue(criteria.contains("Checkout"), criteria);
+            assertTrue(
+                    criteria.contains("p95 > 800 ms") && criteria.contains("breached") && criteria.contains("912"),
+                    criteria);
             String html = page.getWebResponse().getContentAsString();
             assertFalse(html.contains("<script>alert(1)"), "unescaped name");
             assertFalse(html.contains("href=\"javascript:alert"), "javascript: link");
-            assertTrue(html.contains("href=\"https://app.maxoperf.com/runs/run-0123456789\""));
+            assertFalse(page.querySelectorAll(
+                            "a.jenkins-button[href='https://app.maxoperf.com/runs/run-0123456789']")
+                    .isEmpty());
 
             HtmlPage build = client.getPage(run);
             assertTrue(build.asNormalizedText().contains("MaxoPerf results"));

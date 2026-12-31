@@ -7,329 +7,42 @@ import hudson.Extension;
 import hudson.FilePath;
 import hudson.Launcher;
 import hudson.model.Computer;
-import hudson.model.Item;
 import hudson.model.Result;
 import hudson.model.Run;
 import hudson.model.TaskListener;
-import hudson.util.ListBoxModel;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
-import net.sf.json.JSONObject;
+import org.jenkinsci.plugins.structs.describable.CustomDescribableModel;
+import org.jenkinsci.plugins.structs.describable.UninstantiatedDescribable;
 import org.jenkinsci.plugins.workflow.actions.WarningAction;
 import org.jenkinsci.plugins.workflow.graph.FlowNode;
 import org.jenkinsci.plugins.workflow.steps.Step;
 import org.jenkinsci.plugins.workflow.steps.StepContext;
 import org.jenkinsci.plugins.workflow.steps.StepDescriptor;
 import org.jenkinsci.plugins.workflow.steps.StepExecution;
-import org.kohsuke.stapler.AncestorInPath;
 import org.kohsuke.stapler.DataBoundConstructor;
-import org.kohsuke.stapler.DataBoundSetter;
-import org.kohsuke.stapler.QueryParameter;
-import org.kohsuke.stapler.StaplerRequest2;
-import org.kohsuke.stapler.verb.POST;
 
 /**
- * The six Pipeline steps. They share every parameter: which of them a command takes is the CLI's decision. Values are
+ * The Pipeline steps. They share every parameter: which of them a command takes is the CLI's decision. Values are
  * passed literally (Groovy already interpolates); unset means not sent.
  */
 public abstract class MaxoPerfStep extends Step {
-    private String credentialsId;
-    private String accountId;
-    private String projectId;
-    private String workspaceId;
-    private String paths;
-    private String testIds;
-    private String tags;
-    private Boolean noApply;
-    private Boolean noAdopt;
-    private Boolean allowRestart;
-    private Boolean dryRun;
-    private Boolean exitCode;
-    private String target;
-    private String source;
-    private String lockTimeout;
-    private String prune;
-    private String kind;
-    private String resource;
-    private String apiBase;
-    private String vars;
-    private String configOverrides;
-    private Boolean wait;
-    private Boolean cancelOnAbort;
-    private String failOn;
-    private Integer timeoutMinutes;
-    private Boolean prComment;
-    private String githubCredentialsId;
-    private String junitFile;
-    private String onFailure;
+    private final ParamKeys params;
+
+    MaxoPerfStep(ParamKeys params) {
+        this.params = params == null ? new ParamKeys() : params;
+    }
+
+    public ParamKeys getParams() {
+        return params;
+    }
 
     abstract String command();
 
     @Override
     public StepExecution start(StepContext context) {
-        return new Execution(context, command(), ParamKeys.collect(this));
-    }
-
-    public String getCredentialsId() {
-        return credentialsId;
-    }
-
-    @DataBoundSetter
-    public void setCredentialsId(String value) {
-        credentialsId = ParamKeys.fix(value);
-    }
-
-    public String getAccountId() {
-        return accountId;
-    }
-
-    @DataBoundSetter
-    public void setAccountId(String value) {
-        accountId = ParamKeys.fix(value);
-    }
-
-    public String getProjectId() {
-        return projectId;
-    }
-
-    @DataBoundSetter
-    public void setProjectId(String value) {
-        projectId = ParamKeys.fix(value);
-    }
-
-    public String getWorkspaceId() {
-        return workspaceId;
-    }
-
-    @DataBoundSetter
-    public void setWorkspaceId(String value) {
-        workspaceId = ParamKeys.fix(value);
-    }
-
-    public String getPaths() {
-        return paths;
-    }
-
-    @DataBoundSetter
-    public void setPaths(String value) {
-        paths = ParamKeys.fix(value);
-    }
-
-    public String getTestIds() {
-        return testIds;
-    }
-
-    @DataBoundSetter
-    public void setTestIds(String value) {
-        testIds = ParamKeys.fix(value);
-    }
-
-    public String getTags() {
-        return tags;
-    }
-
-    @DataBoundSetter
-    public void setTags(String value) {
-        tags = ParamKeys.fix(value);
-    }
-
-    public Boolean getNoApply() {
-        return noApply;
-    }
-
-    @DataBoundSetter
-    public void setNoApply(Boolean value) {
-        noApply = value;
-    }
-
-    public Boolean getNoAdopt() {
-        return noAdopt;
-    }
-
-    @DataBoundSetter
-    public void setNoAdopt(Boolean value) {
-        noAdopt = value;
-    }
-
-    public Boolean getAllowRestart() {
-        return allowRestart;
-    }
-
-    @DataBoundSetter
-    public void setAllowRestart(Boolean value) {
-        allowRestart = value;
-    }
-
-    public Boolean getDryRun() {
-        return dryRun;
-    }
-
-    @DataBoundSetter
-    public void setDryRun(Boolean value) {
-        dryRun = value;
-    }
-
-    public Boolean getExitCode() {
-        return exitCode;
-    }
-
-    @DataBoundSetter
-    public void setExitCode(Boolean value) {
-        exitCode = value;
-    }
-
-    public String getTarget() {
-        return target;
-    }
-
-    @DataBoundSetter
-    public void setTarget(String value) {
-        target = ParamKeys.fix(value);
-    }
-
-    public String getSource() {
-        return source;
-    }
-
-    @DataBoundSetter
-    public void setSource(String value) {
-        source = ParamKeys.fix(value);
-    }
-
-    public String getLockTimeout() {
-        return lockTimeout;
-    }
-
-    @DataBoundSetter
-    public void setLockTimeout(String value) {
-        lockTimeout = ParamKeys.fix(value);
-    }
-
-    public String getPrune() {
-        return prune;
-    }
-
-    @DataBoundSetter
-    public void setPrune(String value) {
-        prune = ParamKeys.fix(value);
-    }
-
-    public String getKind() {
-        return kind;
-    }
-
-    @DataBoundSetter
-    public void setKind(String value) {
-        kind = ParamKeys.fix(value);
-    }
-
-    public String getResource() {
-        return resource;
-    }
-
-    @DataBoundSetter
-    public void setResource(String value) {
-        resource = ParamKeys.fix(value);
-    }
-
-    public String getApiBase() {
-        return apiBase;
-    }
-
-    @DataBoundSetter
-    public void setApiBase(String value) {
-        apiBase = ParamKeys.fix(value);
-    }
-
-    public String getVars() {
-        return vars;
-    }
-
-    @DataBoundSetter
-    public void setVars(String value) {
-        vars = ParamKeys.fix(value);
-    }
-
-    public String getConfigOverrides() {
-        return configOverrides;
-    }
-
-    @DataBoundSetter
-    public void setConfigOverrides(String value) {
-        configOverrides = ParamKeys.fix(value);
-    }
-
-    public Boolean getWait() {
-        return wait;
-    }
-
-    @DataBoundSetter
-    public void setWait(Boolean value) {
-        wait = value;
-    }
-
-    public Boolean getCancelOnAbort() {
-        return cancelOnAbort;
-    }
-
-    @DataBoundSetter
-    public void setCancelOnAbort(Boolean value) {
-        cancelOnAbort = value;
-    }
-
-    public String getFailOn() {
-        return failOn;
-    }
-
-    @DataBoundSetter
-    public void setFailOn(String value) {
-        failOn = ParamKeys.fix(value);
-    }
-
-    public Integer getTimeoutMinutes() {
-        return timeoutMinutes;
-    }
-
-    @DataBoundSetter
-    public void setTimeoutMinutes(Integer value) {
-        timeoutMinutes = value;
-    }
-
-    public Boolean getPrComment() {
-        return prComment;
-    }
-
-    @DataBoundSetter
-    public void setPrComment(Boolean value) {
-        prComment = value;
-    }
-
-    public String getGithubCredentialsId() {
-        return githubCredentialsId;
-    }
-
-    @DataBoundSetter
-    public void setGithubCredentialsId(String value) {
-        githubCredentialsId = ParamKeys.fix(value);
-    }
-
-    public String getJunitFile() {
-        return junitFile;
-    }
-
-    @DataBoundSetter
-    public void setJunitFile(String value) {
-        junitFile = ParamKeys.fix(value);
-    }
-
-    public String getOnFailure() {
-        return onFailure;
-    }
-
-    @DataBoundSetter
-    public void setOnFailure(String value) {
-        onFailure = ParamKeys.fix(value);
+        return new Execution(context, command(), params.toArgs());
     }
 
     /** Runs on a worker thread. Not resumable across a controller restart (the MaxoPerf run itself continues). */
@@ -418,45 +131,35 @@ public abstract class MaxoPerfStep extends Step {
         }
     }
 
-    /** Shared by the six descriptors. */
-    public abstract static class MaxoPerfStepDescriptor extends StepDescriptor {
+    /** Shared by the step descriptors. */
+    public abstract static class MaxoPerfStepDescriptor extends StepDescriptor implements CustomDescribableModel {
         @Override
         public Set<? extends Class<?>> getRequiredContext() {
             return Set.of(
                     Run.class, FilePath.class, Launcher.class, TaskListener.class, EnvVars.class, FlowNode.class);
         }
 
+        /** Jenkinsfiles name the parameters directly: {@code maxoperfRun(paths: 'a.yml')}. */
+        @NonNull
         @Override
-        public Step newInstance(StaplerRequest2 req, @NonNull JSONObject formData) throws FormException {
-            return (Step) super.newInstance(req, ParamKeys.dropDefaults(formData));
+        public Map<String, Object> customInstantiate(@NonNull Map<String, Object> arguments) {
+            return ParamKeys.nest(arguments);
         }
 
-        @POST
-        public ListBoxModel doFillCredentialsIdItems(
-                @AncestorInPath Item item, @QueryParameter String credentialsId) {
-            return Forms.secretTexts(item, credentialsId);
-        }
-
-        @POST
-        public ListBoxModel doFillGithubCredentialsIdItems(
-                @AncestorInPath Item item, @QueryParameter String githubCredentialsId) {
-            return Forms.secretTexts(item, githubCredentialsId);
-        }
-
-        @POST
-        public ListBoxModel doFillFailOnItems(@AncestorInPath Item item) {
-            return Forms.options(item, "criteria (default)", "", "never", "never");
-        }
-
-        @POST
-        public ListBoxModel doFillOnFailureItems(@AncestorInPath Item item) {
-            return Forms.options(item, "failure (default)", "", "unstable", "unstable");
+        @NonNull
+        @Override
+        public UninstantiatedDescribable customUninstantiate(@NonNull UninstantiatedDescribable ud) {
+            Map<String, Object> arguments = ParamKeys.flatten(ud.getArguments());
+            // Declarative rejects a step without arguments, so the snippet of an untouched form spells out a default.
+            return ud.withArguments(arguments.isEmpty() ? Map.of("onFailure", "failure") : arguments);
         }
     }
 
     public static final class MaxoPerfRunStep extends MaxoPerfStep {
         @DataBoundConstructor
-        public MaxoPerfRunStep() {}
+        public MaxoPerfRunStep(ParamKeys params) {
+            super(params);
+        }
 
         @Override
         String command() {
@@ -480,7 +183,9 @@ public abstract class MaxoPerfStep extends Step {
 
     public static final class MaxoPerfPushStep extends MaxoPerfStep {
         @DataBoundConstructor
-        public MaxoPerfPushStep() {}
+        public MaxoPerfPushStep(ParamKeys params) {
+            super(params);
+        }
 
         @Override
         String command() {
@@ -504,7 +209,9 @@ public abstract class MaxoPerfStep extends Step {
 
     public static final class MaxoPerfApplyStep extends MaxoPerfStep {
         @DataBoundConstructor
-        public MaxoPerfApplyStep() {}
+        public MaxoPerfApplyStep(ParamKeys params) {
+            super(params);
+        }
 
         @Override
         String command() {
@@ -528,7 +235,9 @@ public abstract class MaxoPerfStep extends Step {
 
     public static final class MaxoPerfPlanStep extends MaxoPerfStep {
         @DataBoundConstructor
-        public MaxoPerfPlanStep() {}
+        public MaxoPerfPlanStep(ParamKeys params) {
+            super(params);
+        }
 
         @Override
         String command() {
@@ -552,7 +261,9 @@ public abstract class MaxoPerfStep extends Step {
 
     public static final class MaxoPerfExportStep extends MaxoPerfStep {
         @DataBoundConstructor
-        public MaxoPerfExportStep() {}
+        public MaxoPerfExportStep(ParamKeys params) {
+            super(params);
+        }
 
         @Override
         String command() {
@@ -576,7 +287,9 @@ public abstract class MaxoPerfStep extends Step {
 
     public static final class MaxoPerfValidateStep extends MaxoPerfStep {
         @DataBoundConstructor
-        public MaxoPerfValidateStep() {}
+        public MaxoPerfValidateStep(ParamKeys params) {
+            super(params);
+        }
 
         @Override
         String command() {
@@ -594,6 +307,136 @@ public abstract class MaxoPerfStep extends Step {
             @Override
             public String getDisplayName() {
                 return "MaxoPerf: validate resource files";
+            }
+        }
+    }
+
+    public static final class MaxoPerfPreparedReviewStep extends MaxoPerfStep {
+        @DataBoundConstructor
+        public MaxoPerfPreparedReviewStep(ParamKeys params) {
+            super(params);
+        }
+
+        @Override
+        String command() {
+            return "prepared-review";
+        }
+
+        @Extension
+        public static final class DescriptorImpl extends MaxoPerfStepDescriptor {
+            @Override
+            public String getFunctionName() {
+                return "maxoperfPreparedReview";
+            }
+
+            @NonNull
+            @Override
+            public String getDisplayName() {
+                return "MaxoPerf: review prepared steps";
+            }
+        }
+    }
+
+    public static final class MaxoPerfApprovePreparedStep extends MaxoPerfStep {
+        @DataBoundConstructor
+        public MaxoPerfApprovePreparedStep(ParamKeys params) {
+            super(params);
+        }
+
+        @Override
+        String command() {
+            return "approve-prepared";
+        }
+
+        @Extension
+        public static final class DescriptorImpl extends MaxoPerfStepDescriptor {
+            @Override
+            public String getFunctionName() {
+                return "maxoperfApprovePrepared";
+            }
+
+            @NonNull
+            @Override
+            public String getDisplayName() {
+                return "MaxoPerf: approve prepared steps";
+            }
+        }
+    }
+
+    public static final class MaxoPerfDeclinePreparedStep extends MaxoPerfStep {
+        @DataBoundConstructor
+        public MaxoPerfDeclinePreparedStep(ParamKeys params) {
+            super(params);
+        }
+
+        @Override
+        String command() {
+            return "decline-prepared";
+        }
+
+        @Extension
+        public static final class DescriptorImpl extends MaxoPerfStepDescriptor {
+            @Override
+            public String getFunctionName() {
+                return "maxoperfDeclinePrepared";
+            }
+
+            @NonNull
+            @Override
+            public String getDisplayName() {
+                return "MaxoPerf: decline prepared steps";
+            }
+        }
+    }
+
+    public static final class MaxoPerfPreparationStatusStep extends MaxoPerfStep {
+        @DataBoundConstructor
+        public MaxoPerfPreparationStatusStep(ParamKeys params) {
+            super(params);
+        }
+
+        @Override
+        String command() {
+            return "preparation-status";
+        }
+
+        @Extension
+        public static final class DescriptorImpl extends MaxoPerfStepDescriptor {
+            @Override
+            public String getFunctionName() {
+                return "maxoperfPreparationStatus";
+            }
+
+            @NonNull
+            @Override
+            public String getDisplayName() {
+                return "MaxoPerf: check the stored decision";
+            }
+        }
+    }
+
+    public static final class MaxoPerfPreparationReceiptStep extends MaxoPerfStep {
+        @DataBoundConstructor
+        public MaxoPerfPreparationReceiptStep(ParamKeys params) {
+            super(params);
+        }
+
+        @Override
+        String command() {
+            return "preparation-receipt";
+        }
+
+        @Extension
+        public static final class DescriptorImpl extends MaxoPerfStepDescriptor {
+            @Override
+            public String getFunctionName() {
+                return "maxoperfPreparationReceipt";
+            }
+
+            @NonNull
+            @Override
+            public String getDisplayName() {
+                return "MaxoPerf: read the operation receipt";
             }
         }
     }

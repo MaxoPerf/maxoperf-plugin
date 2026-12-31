@@ -55,9 +55,9 @@ class SecurityTest {
 
         // a failing step and a Freestyle job: exception text, build.xml and config.xml
         FreeStyleProject project = j.createFreeStyleProject();
-        MaxoPerfBuilder builder = new MaxoPerfBuilder("run");
-        builder.setPrComment(true);
-        builder.setGithubCredentialsId("gh");
+        MaxoPerfBuilder builder = new MaxoPerfBuilder("run", null);
+        builder.getParams().setPrComment(true);
+        builder.getParams().setGithubCredentialsId("gh");
         project.getBuildersList().add(builder);
         j.buildAndAssertSuccess(project);
         assertNoSecret(project.getRootDir().toPath());

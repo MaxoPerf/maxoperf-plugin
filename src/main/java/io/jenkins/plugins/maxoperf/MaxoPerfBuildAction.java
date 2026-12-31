@@ -38,6 +38,10 @@ public final class MaxoPerfBuildAction implements RunAction2 {
         return rows;
     }
 
+    public boolean hasCriteria() {
+        return rows.stream().anyMatch(row -> !row.criteria.isEmpty());
+    }
+
     public Run<?, ?> getRun() {
         return run;
     }

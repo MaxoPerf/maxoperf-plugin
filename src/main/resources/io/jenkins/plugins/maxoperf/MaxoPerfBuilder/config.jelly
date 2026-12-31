@@ -1,8 +1,8 @@
 <?jelly escape-by-default='true'?>
-<j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler" xmlns:f="/lib/form">
+<j:jelly xmlns:j="jelly:core" xmlns:f="/lib/form">
   <f:entry title="Command" field="command">
     <f:select/>
   </f:entry>
   <j:set var="expands" value="Build variables ($VAR) are expanded."/>
-  <st:include class="io.jenkins.plugins.maxoperf.ParamKeys" page="fields.jelly"/>
+  <f:property field="params"/>
 </j:jelly>

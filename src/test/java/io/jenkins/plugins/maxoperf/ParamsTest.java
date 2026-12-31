@@ -1,6 +1,7 @@
 package io.jenkins.plugins.maxoperf;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Method;
@@ -18,6 +19,12 @@ class ParamsTest {
         {"workspaceId", "workspace-id"},
         {"paths", "paths"},
         {"testIds", "test-ids"},
+        {"miniPerfApprovalFile", "miniperf-approval-file"},
+        {"runId", "run-id"},
+        {"reviewKey", "review-key"},
+        {"requestId", "request-id"},
+        {"authorizePreparation", "authorize-preparation"},
+        {"authorizeLive", "authorize-live"},
         {"tags", "tags"},
         {"noApply", "no-apply"},
         {"noAdopt", "no-adopt"},
@@ -97,23 +104,35 @@ class ParamsTest {
     void everySetterIsForwardedOrConsumed() throws Exception {
         Set<String> expected = new TreeSet<>(ParamKeys.KEYS.keySet());
         expected.addAll(ParamKeys.ADAPTER_ONLY);
-        for (Class<?> type : new Class<?>[] {MaxoPerfStep.class, MaxoPerfBuilder.class}) {
-            Set<String> setters = new TreeSet<>();
-            for (Method method : type.getDeclaredMethods()) {
-                if (method.isAnnotationPresent(DataBoundSetter.class)) {
-                    String name = method.getName().substring(3);
-                    setters.add(Character.toLowerCase(name.charAt(0)) + name.substring(1));
-                }
+        Set<String> setters = new TreeSet<>();
+        for (Method method : ParamKeys.class.getDeclaredMethods()) {
+            if (method.isAnnotationPresent(DataBoundSetter.class)) {
+                String name = method.getName().substring(3);
+                setters.add(Character.toLowerCase(name.charAt(0)) + name.substring(1));
             }
-            assertEquals(expected, setters, type.getName());
         }
-        MaxoPerfStep step = new MaxoPerfStep.MaxoPerfRunStep();
-        step.setPaths("a.yml");
-        step.setCredentialsId("c");
-        step.setPaths("");
-        assertEquals(Map.of("credentialsId", "c"), ParamKeys.collect(step));
-        MaxoPerfBuilder builder = new MaxoPerfBuilder("run");
-        builder.setWait(false);
-        assertEquals(Map.of("wait", false), ParamKeys.collect(builder));
+        assertEquals(expected, setters);
+        ParamKeys params = new ParamKeys();
+        params.setPaths("a.yml");
+        params.setCredentialsId("c");
+        params.setWait(false);
+        params.setPaths("");
+        assertEquals(Map.of("credentialsId", "c", "wait", false), params.toArgs());
+        params.load("timeoutMinutes", "soon");
+        params.load("noSuchParameter", "x");
+        assertEquals(Map.of("credentialsId", "c", "wait", false), params.toArgs());
+        params.load("timeoutMinutes", "30");
+        assertEquals(30, params.getTimeoutMinutes());
+    }
+
+    @Test
+    void parametersAreNamedDirectlyOrUnderParamsButNotBoth() {
+        assertEquals(Map.of("params", Map.of("paths", "a.yml")), ParamKeys.nest(Map.of("paths", "a.yml")));
+        assertEquals(Map.of("params", Map.of()), ParamKeys.nest(Map.of()));
+        Map<String, Object> nested = Map.of("params", Map.of("paths", "a.yml"));
+        assertEquals(nested, ParamKeys.nest(nested));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> ParamKeys.nest(Map.of("params", Map.of("paths", "a.yml"), "wait", false)));
     }
 }

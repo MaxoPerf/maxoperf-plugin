@@ -56,8 +56,8 @@ class AbortTest {
     void freestyleAbort(JenkinsRule j) throws Exception {
         Fakes.configure();
         for (boolean cancels : new boolean[] {true, false}) {
-            MaxoPerfBuilder builder = new MaxoPerfBuilder("run");
-            builder.setCancelOnAbort(cancels ? null : false);
+            MaxoPerfBuilder builder = new MaxoPerfBuilder("run", null);
+            builder.getParams().setCancelOnAbort(cancels ? null : false);
             FreeStyleProject project = j.createFreeStyleProject();
             project.addProperty(new ParametersDefinitionProperty(new StringParameterDefinition("FAKE_WAIT_ABORT", "1")));
             project.getBuildersList().add(builder);
@@ -91,7 +91,7 @@ class AbortTest {
 
         FreeStyleProject project = j.createFreeStyleProject();
         project.addProperty(new ParametersDefinitionProperty(new StringParameterDefinition("FAKE_WAIT_ABORT", "1")));
-        project.getBuildersList().add(new MaxoPerfBuilder("run"));
+        project.getBuildersList().add(new MaxoPerfBuilder("run", null));
         FreeStyleBuild build = project.scheduleBuild2(0).waitForStart();
         j.waitForMessage("fake-cli: waiting", build);
         build.getExecutor().interrupt();

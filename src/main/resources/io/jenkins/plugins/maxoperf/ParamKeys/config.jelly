@@ -45,6 +45,24 @@
     <c:select/>
   </f:entry>
   <f:advanced>
+    <f:entry title="Private MiniPerf approval file" field="miniPerfApprovalFile" description="Absolute path outside the checkout for one saved test.">
+      <f:textbox/>
+    </f:entry>
+    <f:entry title="Prepared run ID" field="runId">
+      <f:textbox/>
+    </f:entry>
+    <f:entry title="Review key" field="reviewKey" description="Use the exact key from the reviewed operations and quote.">
+      <f:textbox/>
+    </f:entry>
+    <f:entry title="Decision request ID" field="requestId" description="A UUID for one approval or decline. Keep it on an explicit retry.">
+      <f:textbox/>
+    </f:entry>
+    <f:entry field="authorizePreparation">
+      <f:checkbox title="Approve the reviewed launch preparation budget"/>
+    </f:entry>
+    <f:entry field="authorizeLive">
+      <f:checkbox title="Approve the reviewed live operations, evidence sharing and spending"/>
+    </f:entry>
     <f:entry title="Project id" field="projectId" description="${expands}">
       <f:textbox/>
     </f:entry>

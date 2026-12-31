@@ -1,5 +1,5 @@
 <?jelly escape-by-default='true'?>
-<j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler">
+<j:jelly xmlns:j="jelly:core" xmlns:f="/lib/form">
   <j:set var="expands" value=""/>
-  <st:include class="io.jenkins.plugins.maxoperf.ParamKeys" page="fields.jelly"/>
+  <f:property field="params"/>
 </j:jelly>

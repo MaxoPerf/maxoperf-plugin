@@ -1,11 +1,17 @@
 package io.jenkins.plugins.maxoperf;
 
+import com.thoughtworks.xstream.converters.Converter;
+import com.thoughtworks.xstream.converters.MarshallingContext;
+import com.thoughtworks.xstream.converters.UnmarshallingContext;
+import com.thoughtworks.xstream.io.HierarchicalStreamReader;
+import com.thoughtworks.xstream.io.HierarchicalStreamWriter;
 import edu.umd.cs.findbugs.annotations.NonNull;
 import hudson.AbortException;
 import hudson.EnvVars;
 import hudson.Extension;
 import hudson.FilePath;
 import hudson.Launcher;
+import hudson.PluginWrapper;
 import hudson.model.AbstractBuild;
 import hudson.model.AbstractProject;
 import hudson.model.BuildListener;
@@ -15,17 +21,15 @@ import hudson.tasks.BuildStepDescriptor;
 import hudson.tasks.Builder;
 import hudson.util.ListBoxModel;
 import java.io.IOException;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import net.sf.json.JSONObject;
+import jenkins.model.Jenkins;
 import org.kohsuke.stapler.AncestorInPath;
 import org.kohsuke.stapler.DataBoundConstructor;
-import org.kohsuke.stapler.DataBoundSetter;
-import org.kohsuke.stapler.QueryParameter;
-import org.kohsuke.stapler.StaplerRequest2;
 import org.kohsuke.stapler.verb.POST;
 
-/** The Freestyle build step. Field names are persisted in job configuration: additive only. */
+/** The Freestyle build step. Parameter names are persisted in job configuration: additive only. */
 public final class MaxoPerfBuilder extends Builder {
     /** AC2.2: build variables are expanded in these only, never in credential ids or apiBase. */
     private static final List<String> EXPANDED = List.of(
@@ -42,39 +46,12 @@ public final class MaxoPerfBuilder extends Builder {
             "junitFile");
 
     private final String command;
-    private String credentialsId;
-    private String accountId;
-    private String projectId;
-    private String workspaceId;
-    private String paths;
-    private String testIds;
-    private String tags;
-    private Boolean noApply;
-    private Boolean noAdopt;
-    private Boolean allowRestart;
-    private Boolean dryRun;
-    private Boolean exitCode;
-    private String target;
-    private String source;
-    private String lockTimeout;
-    private String prune;
-    private String kind;
-    private String resource;
-    private String apiBase;
-    private String vars;
-    private String configOverrides;
-    private Boolean wait;
-    private Boolean cancelOnAbort;
-    private String failOn;
-    private Integer timeoutMinutes;
-    private Boolean prComment;
-    private String githubCredentialsId;
-    private String junitFile;
-    private String onFailure;
+    private final ParamKeys params;
 
     @DataBoundConstructor
-    public MaxoPerfBuilder(String command) {
+    public MaxoPerfBuilder(String command, ParamKeys params) {
         this.command = ParamKeys.fix(command) == null ? "run" : command;
+        this.params = params == null ? new ParamKeys() : params;
     }
 
     @Override
@@ -89,7 +66,7 @@ public final class MaxoPerfBuilder extends Builder {
         }
         EnvVars env = build.getEnvironment(listener);
         env.overrideAll(build.getBuildVariables());
-        Map<String, Object> args = ParamKeys.collect(this);
+        Map<String, Object> args = params.toArgs();
         for (String name : EXPANDED) {
             args.computeIfPresent(name, (key, value) -> env.expand((String) value));
         }
@@ -106,265 +83,50 @@ public final class MaxoPerfBuilder extends Builder {
         return command;
     }
 
-    public String getCredentialsId() {
-        return credentialsId;
+    public ParamKeys getParams() {
+        return params;
     }
 
-    @DataBoundSetter
-    public void setCredentialsId(String value) {
-        credentialsId = ParamKeys.fix(value);
-    }
+    /** Keeps {@code command} and the parameters side by side in config.xml, the format of the jobs saved by 1.0.x. */
+    public static final class ConverterImpl implements Converter {
+        @Override
+        @SuppressWarnings("rawtypes")
+        public boolean canConvert(Class type) {
+            return type == MaxoPerfBuilder.class;
+        }
 
-    public String getAccountId() {
-        return accountId;
-    }
+        @Override
+        public void marshal(Object source, HierarchicalStreamWriter writer, MarshallingContext context) {
+            MaxoPerfBuilder builder = (MaxoPerfBuilder) source;
+            PluginWrapper plugin = Jenkins.get().getPluginManager().whichPlugin(MaxoPerfBuilder.class);
+            if (plugin != null) {
+                writer.addAttribute("plugin", plugin.getShortName() + "@" + plugin.getVersionNumber());
+            }
+            Map<String, Object> saved = new LinkedHashMap<>();
+            saved.put("command", builder.command);
+            saved.putAll(builder.params.toArgs());
+            saved.forEach((name, value) -> {
+                writer.startNode(name);
+                writer.setValue(String.valueOf(value));
+                writer.endNode();
+            });
+        }
 
-    @DataBoundSetter
-    public void setAccountId(String value) {
-        accountId = ParamKeys.fix(value);
-    }
-
-    public String getProjectId() {
-        return projectId;
-    }
-
-    @DataBoundSetter
-    public void setProjectId(String value) {
-        projectId = ParamKeys.fix(value);
-    }
-
-    public String getWorkspaceId() {
-        return workspaceId;
-    }
-
-    @DataBoundSetter
-    public void setWorkspaceId(String value) {
-        workspaceId = ParamKeys.fix(value);
-    }
-
-    public String getPaths() {
-        return paths;
-    }
-
-    @DataBoundSetter
-    public void setPaths(String value) {
-        paths = ParamKeys.fix(value);
-    }
-
-    public String getTestIds() {
-        return testIds;
-    }
-
-    @DataBoundSetter
-    public void setTestIds(String value) {
-        testIds = ParamKeys.fix(value);
-    }
-
-    public String getTags() {
-        return tags;
-    }
-
-    @DataBoundSetter
-    public void setTags(String value) {
-        tags = ParamKeys.fix(value);
-    }
-
-    public Boolean getNoApply() {
-        return noApply;
-    }
-
-    @DataBoundSetter
-    public void setNoApply(Boolean value) {
-        noApply = value;
-    }
-
-    public Boolean getNoAdopt() {
-        return noAdopt;
-    }
-
-    @DataBoundSetter
-    public void setNoAdopt(Boolean value) {
-        noAdopt = value;
-    }
-
-    public Boolean getAllowRestart() {
-        return allowRestart;
-    }
-
-    @DataBoundSetter
-    public void setAllowRestart(Boolean value) {
-        allowRestart = value;
-    }
-
-    public Boolean getDryRun() {
-        return dryRun;
-    }
-
-    @DataBoundSetter
-    public void setDryRun(Boolean value) {
-        dryRun = value;
-    }
-
-    public Boolean getExitCode() {
-        return exitCode;
-    }
-
-    @DataBoundSetter
-    public void setExitCode(Boolean value) {
-        exitCode = value;
-    }
-
-    public String getTarget() {
-        return target;
-    }
-
-    @DataBoundSetter
-    public void setTarget(String value) {
-        target = ParamKeys.fix(value);
-    }
-
-    public String getSource() {
-        return source;
-    }
-
-    @DataBoundSetter
-    public void setSource(String value) {
-        source = ParamKeys.fix(value);
-    }
-
-    public String getLockTimeout() {
-        return lockTimeout;
-    }
-
-    @DataBoundSetter
-    public void setLockTimeout(String value) {
-        lockTimeout = ParamKeys.fix(value);
-    }
-
-    public String getPrune() {
-        return prune;
-    }
-
-    @DataBoundSetter
-    public void setPrune(String value) {
-        prune = ParamKeys.fix(value);
-    }
-
-    public String getKind() {
-        return kind;
-    }
-
-    @DataBoundSetter
-    public void setKind(String value) {
-        kind = ParamKeys.fix(value);
-    }
-
-    public String getResource() {
-        return resource;
-    }
-
-    @DataBoundSetter
-    public void setResource(String value) {
-        resource = ParamKeys.fix(value);
-    }
-
-    public String getApiBase() {
-        return apiBase;
-    }
-
-    @DataBoundSetter
-    public void setApiBase(String value) {
-        apiBase = ParamKeys.fix(value);
-    }
-
-    public String getVars() {
-        return vars;
-    }
-
-    @DataBoundSetter
-    public void setVars(String value) {
-        vars = ParamKeys.fix(value);
-    }
-
-    public String getConfigOverrides() {
-        return configOverrides;
-    }
-
-    @DataBoundSetter
-    public void setConfigOverrides(String value) {
-        configOverrides = ParamKeys.fix(value);
-    }
-
-    public Boolean getWait() {
-        return wait;
-    }
-
-    @DataBoundSetter
-    public void setWait(Boolean value) {
-        wait = value;
-    }
-
-    public Boolean getCancelOnAbort() {
-        return cancelOnAbort;
-    }
-
-    @DataBoundSetter
-    public void setCancelOnAbort(Boolean value) {
-        cancelOnAbort = value;
-    }
-
-    public String getFailOn() {
-        return failOn;
-    }
-
-    @DataBoundSetter
-    public void setFailOn(String value) {
-        failOn = ParamKeys.fix(value);
-    }
-
-    public Integer getTimeoutMinutes() {
-        return timeoutMinutes;
-    }
-
-    @DataBoundSetter
-    public void setTimeoutMinutes(Integer value) {
-        timeoutMinutes = value;
-    }
-
-    public Boolean getPrComment() {
-        return prComment;
-    }
-
-    @DataBoundSetter
-    public void setPrComment(Boolean value) {
-        prComment = value;
-    }
-
-    public String getGithubCredentialsId() {
-        return githubCredentialsId;
-    }
-
-    @DataBoundSetter
-    public void setGithubCredentialsId(String value) {
-        githubCredentialsId = ParamKeys.fix(value);
-    }
-
-    public String getJunitFile() {
-        return junitFile;
-    }
-
-    @DataBoundSetter
-    public void setJunitFile(String value) {
-        junitFile = ParamKeys.fix(value);
-    }
-
-    public String getOnFailure() {
-        return onFailure;
-    }
-
-    @DataBoundSetter
-    public void setOnFailure(String value) {
-        onFailure = ParamKeys.fix(value);
+        @Override
+        public Object unmarshal(HierarchicalStreamReader reader, UnmarshallingContext context) {
+            String command = null;
+            ParamKeys params = new ParamKeys();
+            while (reader.hasMoreChildren()) {
+                reader.moveDown();
+                if ("command".equals(reader.getNodeName())) {
+                    command = reader.getValue();
+                } else {
+                    params.load(reader.getNodeName(), reader.getValue());
+                }
+                reader.moveUp();
+            }
+            return new MaxoPerfBuilder(command, params);
+        }
     }
 
     @Extension
@@ -381,37 +143,11 @@ public final class MaxoPerfBuilder extends Builder {
             return "MaxoPerf Load Test";
         }
 
-        @Override
-        public Builder newInstance(StaplerRequest2 req, @NonNull JSONObject formData) throws FormException {
-            return super.newInstance(req, ParamKeys.dropDefaults(formData));
-        }
-
         @POST
         public ListBoxModel doFillCommandItems(@AncestorInPath Item item) {
             ListBoxModel items = new ListBoxModel();
             ParamKeys.COMMANDS.forEach(items::add);
             return Forms.allowed(item) ? items : new ListBoxModel();
-        }
-
-        @POST
-        public ListBoxModel doFillCredentialsIdItems(@AncestorInPath Item item, @QueryParameter String credentialsId) {
-            return Forms.secretTexts(item, credentialsId);
-        }
-
-        @POST
-        public ListBoxModel doFillGithubCredentialsIdItems(
-                @AncestorInPath Item item, @QueryParameter String githubCredentialsId) {
-            return Forms.secretTexts(item, githubCredentialsId);
-        }
-
-        @POST
-        public ListBoxModel doFillFailOnItems(@AncestorInPath Item item) {
-            return Forms.options(item, "criteria (default)", "", "never", "never");
-        }
-
-        @POST
-        public ListBoxModel doFillOnFailureItems(@AncestorInPath Item item) {
-            return Forms.options(item, "failure (default)", "", "unstable", "unstable");
         }
     }
 }

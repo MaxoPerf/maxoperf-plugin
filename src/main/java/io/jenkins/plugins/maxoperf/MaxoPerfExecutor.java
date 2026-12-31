@@ -185,7 +185,7 @@ final class MaxoPerfExecutor {
         String message = String.valueOf(result.getOrDefault("message", ""));
         if (!"run".equals(command)) {
             String output = String.valueOf(result.getOrDefault("output", ""));
-            if (!output.isEmpty()) {
+            if (!output.isEmpty() && !command.equals("prepared-review") && !command.equals("preparation-receipt")) {
                 listener.getLogger().println(output);
             }
         } else {

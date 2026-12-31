@@ -14,13 +14,12 @@
               <tr>
                 <th>Test</th>
                 <th>Verdict</th>
-                <th>Criteria</th>
                 <th>Report</th>
               </tr>
             </thead>
             <tbody>
               <j:forEach var="row" items="${it.rows}">
-                <tr id="maxoperf-test-row" class="maxoperf-test-row">
+                <tr class="maxoperf-test-row">
                   <td>${row.name}</td>
                   <td>
                     ${row.verdict}
@@ -29,33 +28,9 @@
                     </j:if>
                   </td>
                   <td>
-                    <j:if test="${!row.criteria.isEmpty()}">
-                      <table class="jenkins-table jenkins-table--small">
-                        <thead>
-                          <tr>
-                            <th>Criterion</th>
-                            <th>Status</th>
-                            <th>Observed</th>
-                            <th>Threshold</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          <j:forEach var="criterion" items="${row.criteria}">
-                            <tr>
-                              <td>${criterion.label}</td>
-                              <td>${criterion.status}</td>
-                              <td>${criterion.observed}</td>
-                              <td>${criterion.threshold}</td>
-                            </tr>
-                          </j:forEach>
-                        </tbody>
-                      </table>
-                    </j:if>
-                  </td>
-                  <td>
                     <j:choose>
                       <j:when test="${row.link != null}">
-                        <a href="${row.link}" rel="noopener noreferrer">Open report</a>
+                        <a class="jenkins-button" href="${row.link}" rel="noopener noreferrer">Open report</a>
                       </j:when>
                       <j:otherwise>${row.reportUrl}</j:otherwise>
                     </j:choose>
@@ -64,6 +39,40 @@
               </j:forEach>
             </tbody>
           </table>
+          <j:if test="${it.hasCriteria()}">
+            <h2>Criteria</h2>
+            <table id="maxoperf-criteria" class="jenkins-table" style="overflow-wrap: anywhere">
+              <thead>
+                <tr>
+                  <th>Test</th>
+                  <th>Criterion</th>
+                  <th>Status</th>
+                  <th>Observed</th>
+                  <th>Threshold</th>
+                </tr>
+              </thead>
+              <tbody>
+                <j:forEach var="row" items="${it.rows}">
+                  <j:forEach var="criterion" items="${row.criteria}">
+                    <tr>
+                      <td>
+                        <j:choose>
+                          <j:when test="${row.link != null}">
+                            <a href="${row.link}" rel="noopener noreferrer">${row.name}</a>
+                          </j:when>
+                          <j:otherwise>${row.name}</j:otherwise>
+                        </j:choose>
+                      </td>
+                      <td>${criterion.label}</td>
+                      <td>${criterion.status}</td>
+                      <td>${criterion.observed}</td>
+                      <td>${criterion.threshold}</td>
+                    </tr>
+                  </j:forEach>
+                </j:forEach>
+              </tbody>
+            </table>
+          </j:if>
         </j:otherwise>
       </j:choose>
     </l:main-panel>

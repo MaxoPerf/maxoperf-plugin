@@ -109,7 +109,7 @@ class PipelineStepTest {
         WorkflowRun run = j.buildAndAssertStatus(Result.FAILURE, job);
         // Jenkins itself refuses it; without that, a typo would run every test
         j.assertLogContains("Unknown parameter(s) found for class type", run);
-        j.assertLogContains("MaxoPerfRunStep': testId", run);
+        j.assertLogContains("ParamKeys': testId", run);
         j.assertLogNotContains("added ", run);
         assertEquals(0, Fakes.records(j.jenkins.getWorkspaceFor(job)).size());
     }
