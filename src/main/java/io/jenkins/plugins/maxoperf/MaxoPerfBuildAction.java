@@ -42,7 +42,8 @@ public final class MaxoPerfBuildAction implements RunAction2 {
         return rows.stream().anyMatch(row -> !row.criteria.isEmpty());
     }
 
-    public Run<?, ?> getRun() {
+    /** The build whose tabs and side panel {@code l:run-subpage} shows around the results. */
+    public Run<?, ?> getObject() {
         return run;
     }
 

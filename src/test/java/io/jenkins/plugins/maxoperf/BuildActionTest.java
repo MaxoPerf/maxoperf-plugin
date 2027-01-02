@@ -6,6 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import hudson.model.Result;
+import hudson.model.User;
+import java.util.Map;
+import jenkins.model.experimentalflags.UserExperimentalFlagsProperty;
 import org.htmlunit.html.HtmlPage;
 import org.jenkinsci.plugins.workflow.job.WorkflowJob;
 import org.jenkinsci.plugins.workflow.job.WorkflowRun;
@@ -34,6 +37,24 @@ class BuildActionTest {
         WorkflowRun reloaded = j.jenkins.getItemByFullName(name, WorkflowJob.class).getBuildByNumber(1);
         assertEquals(3, reloaded.getAction(MaxoPerfBuildAction.class).getRows().size());
         assertPanel(j, reloaded);
+    }
+
+    /** The new build page is a per-user option: it links the results, which keep its tab bar. */
+    @Test
+    void theResultsOpenInsideTheNewBuildPage(JenkinsRule j) throws Exception {
+        Fakes.configure();
+        WorkflowRun run = j.buildAndAssertSuccess(Fakes.pipeline(j, "node { maxoperfRun() }"));
+        j.jenkins.setSecurityRealm(j.createDummySecurityRealm());
+        User.getById("alice", true)
+                .addProperty(new UserExperimentalFlagsProperty(Map.of("new-build-page.flag", "true")));
+        try (JenkinsRule.WebClient client = j.createWebClient().login("alice")) {
+            HtmlPage build = client.getPage(run);
+            assertEquals(1, build.querySelectorAll(".app-build-tabs").size(), "the new build page is on");
+            assertFalse(build.getByXPath("//a[contains(@href,'maxoperf')]").isEmpty(), "link to the results");
+            HtmlPage page = client.getPage(run, "maxoperf/");
+            assertEquals(1, page.querySelectorAll(".app-build-tabs").size(), "tab bar on the results page");
+            assertEquals(1, page.querySelectorAll(".app-build-content #maxoperf-results").size());
+        }
     }
 
     /** A symbol, not an image file (jenkins.io hosting check), drawn on the build page's side panel and summary. */
